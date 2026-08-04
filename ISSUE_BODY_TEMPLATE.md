@@ -36,6 +36,7 @@ Notes:
 - `days` calculates duration when Target date is absent.
 - **Completed**, **in-progress**, **To do** and **pending-review** tasks use their issue dates.
   Undated **To do** and **Blocked** tasks appear one at a time as sequential dashed
-  projections after dated Tier 1–3 work. Confirmed To do and in-progress tasks may overlap.
+  projections after dated Tier 1–3 work. Dependencies are placed first; tier and task
+  ID determine the remaining order. Confirmed To do and in-progress tasks may overlap.
 - **tier** comes from the `Tier N` label.
 - `dependsOn` uses **board** task IDs (e.g. `T1.3a`), not the app's old numbering.

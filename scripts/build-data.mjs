@@ -65,7 +65,7 @@ do {
 
 // ---- body parsing helpers ----
 function section(body, heading) {
-  const re = new RegExp(`^##\\s+${heading}\\s*$([\\s\\S]*?)(?=^##\\s|<!--\\s*PLANR:BEGIN|\\Z)`, "im");
+  const re = new RegExp(`^##\\s+${heading}\\s*$([\\s\\S]*?)(?=^##\\s|<!--\\s*PLANR:BEGIN|(?![\\s\\S]))`, "im");
   const m = body.match(re);
   return m ? m[1].trim() : "";
 }

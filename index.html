@@ -296,7 +296,7 @@
   <div class="planning-warning" id="planningWarning" role="status"></div>
 
   <div class="foot" id="sourceNote">
-    The tracker starts on <b>Monday 6 July 2026</b>. Completed, in-progress, To do and pending-review tasks are drawn from their issue dates and may overlap. Target date takes precedence; when it is absent, the end date is calculated from days in the issue body. Effort is displayed from the categorical Effort issue field. Undated To do and on-hold tasks are projected one at a time after all dated Tier 1–3 work. In-progress issues labelled Maintenance appear in their own section and do not affect projections. Status follows the board columns — Done → completed, Todo → To do, Blocked → on hold, In Progress → in progress, Ready for Review → pending review. Data is synced from the board and loaded when the page opens.
+    The tracker starts on <b>Monday 6 July 2026</b>. Completed, in-progress, To do and pending-review tasks are drawn from their issue dates and may overlap. Target date takes precedence; when it is absent, the end date is calculated from days in the issue body. Effort is displayed from the categorical Effort issue field. Undated To do and on-hold tasks are projected one at a time after all dated Tier 1–3 work, with dependencies placed first and tier/task number used otherwise. In-progress issues labelled Maintenance appear in their own section and do not affect projections. Status follows the board columns — Done → completed, Todo → To do, Blocked → on hold, In Progress → in progress, Ready for Review → pending review. Data is synced from the board and loaded when the page opens.
   </div>
 </div>
 
@@ -365,6 +365,25 @@
   function legacyDependsOn(value){ var d=String(value||"").trim(); return isTaskId(d)?[d]:[]; }
   function legacyExternalDependency(value){ var d=String(value||"").trim(); return (!d || d==="Nil" || isTaskId(d))?"":d; }
   function taskDependencies(a){ return Array.isArray(a.dependsOn)?a.dependsOn:[]; }
+  function dependencyOrderedProjection(candidates){
+    var remaining=candidates.slice().sort(byProjectionPriority), ordered=[];
+    while(remaining.length){
+      var remainingIds={};
+      remaining.forEach(function(a){remainingIds[a.id]=true;});
+      var ready=remaining.filter(function(a){
+        return taskDependencies(a).every(function(id){return !remainingIds[id];});
+      }).sort(byProjectionPriority);
+      if(!ready.length){
+        remaining.forEach(function(a){a._dependencyConflict=true;});
+        return ordered.concat(remaining.sort(byProjectionPriority));
+      }
+      ready.forEach(function(a){
+        ordered.push(a);
+        remaining=remaining.filter(function(x){return x!==a;});
+      });
+    }
+    return ordered;
+  }
   function normalizeStatus(value){ var s=String(value||"pending review").toLowerCase().trim(); return s==="to be confirmed"?"pending review":s; }
   // Normalise the freshly decrypted published record. No task data is loaded
   // from browser storage or embedded in the HTML.
@@ -412,7 +431,7 @@
   function computeEff(){
     var cursor=Math.max(0,dateWeek(TODAY));
     state.acts.forEach(function(a){
-      a._es=null; a._ee=null; a._blocked=false; a._projected=false; a._conflict=false; a._overdue=false; a._nodate=false;
+      a._es=null; a._ee=null; a._blocked=false; a._projected=false; a._conflict=false; a._overdue=false; a._nodate=false; a._dependencyConflict=false;
       if(a.on===false) return;
       var placed=a.status==="completed"||a.status==="scheduled"||a.status==="in progress"||a.status==="pending review";
       if(!placed) return;                                            // on hold: projected separately
@@ -424,9 +443,9 @@
       if(!a.maintenance) cursor=Math.max(cursor,a._ee);
       if((a.status==="scheduled"||a.status==="in progress"||a.status==="pending review") && e && e<TODAY) a._overdue=true;
     });
-    state.acts.filter(function(a){
+    dependencyOrderedProjection(state.acts.filter(function(a){
       return a.on!==false&&!a.maintenance&&(a.status==="scheduled"||a.status==="on hold")&&!a.startDate;
-    }).sort(byProjectionPriority).forEach(function(a){
+    })).forEach(function(a){
       a._es=cursor;
       a._ee=a._es+widthWk(a);
       a._projected=true;
@@ -569,6 +588,10 @@
     if(dateIssues.length)observations.push({category:"Dates",items:dateIssues.map(function(x){
       return x.id+" — "+x.message;
     })});
+    var dependencyIssues=active.filter(function(a){return a._dependencyConflict;});
+    if(dependencyIssues.length)observations.push({category:"Dependencies",items:[
+      dependencyIssues.map(function(a){return a.id;}).join(", ")+" — projected dependencies contain a cycle"
+    ]});
     var warning=document.getElementById("planningWarning");
     warning.className="planning-warning"+(observations.length?" show":"");
     warning.innerHTML=observations.length?'<div class="obs-title">Indicative observations</div><div class="obs-note">For review only</div>'+observations.map(function(group){

@@ -3,8 +3,8 @@
 A password-protected, auto-updating view of the PLANR **Jul–Dec 2026** workplan.
 Confirmed completed, in-progress, To do and pending-review work uses issue dates.
 Undated To do and Blocked tasks are shown one at a time as sequential projections
-after dated Tier 1–3 work, ordered by tier and task ID. Confirmed To do and
-in-progress tasks may overlap.
+after dated Tier 1–3 work. Dependencies are placed first; tier and task ID determine
+the remaining order. Confirmed To do and in-progress tasks may overlap.
 
 ## How it works
 
