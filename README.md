@@ -12,7 +12,7 @@ overlap.
 cogentesmp/agsteward  PLANR project board   ← single source of truth
         │  (GitHub Actions, daily + manual)
         ▼
-  scripts/build-data.mjs   reads the board (issues matching "TX.X — …"),
+  scripts/build-data.mjs   reads matching task issues from the project board,
                            merges native fields + issue-body sections,
                            writes planr-activities.json, then AES-GCM
                            encrypts it → planr-activities.enc
@@ -25,11 +25,13 @@ cogentesmp/agsteward  PLANR project board   ← single source of truth
 as ciphertext (`planr-activities.enc`), unlocked client-side with the shared password.
 
 ## Editing the roadmap
-Edit the **GitHub issues** on the board — not this repo. Each roadmap issue is titled
-`TX.X — Title` and follows [`ISSUE_BODY_TEMPLATE.md`](ISSUE_BODY_TEMPLATE.md). Status
-comes from the project-board column. Start date, Target date and categorical Effort
-come from issue fields. Days, allocation and dependencies live in the ` ```planr `
-block in the issue body. Changes appear after the next sync (daily, or
+Edit the **GitHub issues** on the board — not this repo. A tracked issue must be on
+the project board, use a `TX.X — Title` task title, not set `include: false`, be in
+the **In Progress** column, and carry a **Tier 1**, **Tier 2** or **Tier 3** label.
+Issue content follows [`ISSUE_BODY_TEMPLATE.md`](ISSUE_BODY_TEMPLATE.md). Start date,
+Target date and categorical Effort come from issue fields. Days, allocation and
+dependencies live in the ` ```planr ` block in the issue body. Changes appear after
+the next sync (daily, or
 trigger **Actions → Sync roadmap & publish → Run workflow**).
 
 ## Secrets (repo settings → Secrets and variables → Actions)

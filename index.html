@@ -89,8 +89,13 @@
   .meter .seg.tier{background:var(--accent);}
   .meter .seg.over{background:var(--alarm);}
   .cap .v.bad{color:var(--alarm);}
-  .planning-warning{display:none;margin:-2px 0 12px;padding:9px 12px;border:1px solid rgba(193,59,59,.35);border-radius:6px;background:rgba(193,59,59,.07);color:var(--alarm);font:11px/1.4 var(--mono);}
+  .planning-warning{display:none;margin:14px 0 12px;padding:12px 14px;border:1px solid rgba(189,116,35,.35);border-radius:7px;background:rgba(189,116,35,.07);color:var(--text-soft);font:11px/1.45 var(--mono);}
   .planning-warning.show{display:block;}
+  .planning-warning .obs-title{font-weight:700;color:var(--accent-ink);margin-bottom:2px;}
+  .planning-warning .obs-note{color:var(--text-faint);margin-bottom:9px;}
+  .planning-warning .obs-group{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:6px 0;border-top:1px solid rgba(189,116,35,.18);}
+  .planning-warning .obs-category{font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.05em;}
+  .planning-warning .obs-items{color:var(--text-soft);}
 
   /* ---- legend ---- */
   .legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px;font-family:var(--mono);font-size:11px;color:var(--text-soft);}
@@ -269,8 +274,6 @@
     <div class="cell"><div class="k">In progress</div><div class="v" id="capFree">—</div></div>
     <div class="cell"><div class="k">Scheduled</div><div class="v" id="capPeak">—</div></div>
   </div>
-  <div class="planning-warning" id="planningWarning" role="status"></div>
-
   <div class="legend">
     <span class="chip"><span class="sw" style="background:var(--completed)"></span>Completed</span>
     <span class="chip"><span class="sw" style="background:var(--progress)"></span>In progress</span>
@@ -285,6 +288,8 @@
   <div class="scrollX" id="scrollX">
     <div class="grid" id="grid"></div>
   </div>
+
+  <div class="planning-warning" id="planningWarning" role="status"></div>
 
   <div class="foot" id="sourceNote">
     The tracker starts on <b>Monday 6 July 2026</b>. Completed, in-progress and scheduled tasks are drawn from their issue dates and may overlap. Target date takes precedence; when it is absent, the end date is calculated from days and allocation in the issue body. Effort is displayed from the categorical Effort issue field. Undated Blocked tasks are projected one at a time after confirmed work in Tier 1, Tier 2 and Tier 3 order. Status follows the board columns — Done → completed, Todo → scheduled, Blocked → on hold, In Progress → in progress, Ready for Review → pending review. Data is synced from the board and refreshed here on load.
@@ -354,7 +359,13 @@
   function widthWk(a){ return allocatedDays(a) / DAYS_WK; }
 
   function parseId(id){ var m=/^T(\d+)\.(\d+)([a-z]?)$/.exec(id)||[]; return {t:+m[1]||0,n:+m[2]||0,s:m[3]||""}; }
-  function byNum(a,b){ var x=parseId(a.id), y=parseId(b.id); return x.t-y.t || x.n-y.n || (x.s<y.s?-1:x.s>y.s?1:0); }
+  function byNum(a,b){
+    var x=parseId(a.id), y=parseId(b.id);
+    if(!x.t&&!y.t)return String(a.id).localeCompare(String(b.id),undefined,{numeric:true});
+    if(!x.t)return 1;
+    if(!y.t)return -1;
+    return x.t-y.t || x.n-y.n || (x.s<y.s?-1:x.s>y.s?1:0);
+  }
   function statusClass(s){ return String(s||"pending review").toLowerCase().trim().replace(/\s+/g,"-"); }
   function statusRank(a){ var ranks={"in progress":0,"scheduled":1,"completed":2,"pending review":3,"on hold":4}; var s=String(a.status||"").toLowerCase(); return ranks[s]!=null?ranks[s]:5; }
   function bySchedule(a,b){ return statusRank(a)-statusRank(b) || a.tier-b.tier || byNum(a,b); }
@@ -573,7 +584,7 @@
     var inProgressCap=document.getElementById("capFree");
     inProgressCap.textContent=current.length; inProgressCap.className="v";
     document.getElementById("capPeak").textContent=counts.scheduled||0;
-    var overdue=active.filter(function(a){return a._overdue;}), warnings=[];
+    var overdue=active.filter(function(a){return a._overdue;}), observations=[];
     var staleScheduled=active.filter(function(a){
       var start=parseDate(a.startDate);
       return a.status==="scheduled"&&start&&start<TODAY;
@@ -590,18 +601,23 @@
       else if(actual!==expected) message="issue Effort is "+a.effort+", while "+a.days+" days falls in "+expected;
       return {id:a.id,message:message};
     }).filter(function(x){return x.message;});
-    if(overdue.length)warnings.push("Overdue: "+overdue.map(function(a){return a.id;}).join(", ")+" — end date has passed.");
-    if(staleScheduled.length)warnings.push("Status warning: "+staleScheduled.map(function(a){
+    var scheduleItems=[];
+    if(overdue.length)scheduleItems.push(overdue.map(function(a){return a.id;}).join(", ")+" — calculated or target end date has passed");
+    if(staleScheduled.length)scheduleItems.push(staleScheduled.map(function(a){
       return a.id+" remains scheduled although its Start date ("+fmtCalendarDate(parseDate(a.startDate))+") has passed";
-    }).join("; ")+". Update the GitHub board status.");
-    if(dateIssues.length)warnings.push("Date warning: "+dateIssues.map(function(x){
+    }).join("; "));
+    if(scheduleItems.length)observations.push({category:"Schedule",items:scheduleItems});
+    if(dateIssues.length)observations.push({category:"Dates",items:dateIssues.map(function(x){
       return x.id+" — "+x.message;
-    }).join("  "));
-    if(effortIssues.length)warnings.push("Effort warning: "+effortIssues.map(function(x){
+    })});
+    if(effortIssues.length)observations.push({category:"Effort alignment",items:effortIssues.map(function(x){
       return x.id+" — "+x.message;
-    }).join("  ")+". Update the GitHub issue field or its issue-body days value.");
+    })});
     var warning=document.getElementById("planningWarning");
-    warning.className="planning-warning"+(warnings.length?" show":""); warning.textContent=warnings.join("  ");
+    warning.className="planning-warning"+(observations.length?" show":"");
+    warning.innerHTML=observations.length?'<div class="obs-title">Indicative observations</div><div class="obs-note">For review only</div>'+observations.map(function(group){
+      return '<div class="obs-group"><div class="obs-category">'+esc(group.category)+'</div><div class="obs-items">'+group.items.map(esc).join("<br>")+'</div></div>';
+    }).join(""):"";
     var done=counts.completed||0, prog=counts["in progress"]||0, sched=counts.scheduled||0, denom=Math.max(1,active.length);
     document.getElementById("meter").innerHTML='<div class="seg" style="width:'+(done/denom*100)+'%;background:var(--completed)"></div><div class="seg" style="width:'+(prog/denom*100)+'%;background:var(--progress)"></div><div class="seg" style="width:'+(sched/denom*100)+'%;background:var(--scheduled)"></div>';
   }
@@ -686,13 +702,13 @@
 
   function dateValidation(a,status){
     var s=parseDate(a.startDate), e=parseDate(a.endDate), tracked=status==="completed"||status==="in progress"||status==="scheduled";
-    if(tracked&&!s)return "A start date is required for "+status+" tasks; the end date is calculated automatically.";
-    if(status==="on hold"&&s)return "On-hold tasks should not have a start date; clear it or change the task to scheduled.";
-    if(s&&!e)return "The end date could not be calculated from days and allocation.";
-    if(s&&e&&e<s)return "End date cannot be before start date.";
-    if(status==="in progress"&&s>TODAY)return "An in-progress task must start today or earlier.";
-    if((status==="scheduled"||status==="on hold")&&s&&s<TODAY)return "A "+status+" task must start today or later.";
-    if(status==="completed"&&e>TODAY)return "A completed task cannot end in the future.";
+    if(tracked&&!s)return "No Start date is set for this "+status+" task.";
+    if(status==="on hold"&&s)return "This on-hold task has a Start date.";
+    if(s&&!e)return "No Target or calculated end date is available.";
+    if(s&&e&&e<s)return "The end date is before the Start date.";
+    if(status==="in progress"&&s>TODAY)return "This in-progress task has a future Start date.";
+    if((status==="scheduled"||status==="on hold")&&s&&s<TODAY)return "This "+status+" task has a past Start date.";
+    if(status==="completed"&&e>TODAY)return "This completed task has a future end date.";
     return "";
   }
   // ---------- controls ----------

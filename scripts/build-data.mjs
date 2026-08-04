@@ -92,10 +92,13 @@ for (const it of items) {
   const c = it.content;
   if (!c || !c.title) continue;
   const m = c.title.match(TASK_RE);
-  if (!m) continue;                        // only roadmap issues (TX.X — …)
-  const id = m[1], title = m[2].trim(), body = c.body || "";
-  const tierLabel = (c.labels.nodes.find(l => /^Tier\s+\d/i.test(l.name)) || {}).name;
+  if (!m) continue;
+  const tierLabel = (c.labels.nodes.find(l => /^Tier\s+[123]$/i.test(l.name)) || {}).name;
   const boardStatus = it.fieldValueByName?.name || null;
+  if (!tierLabel || boardStatus !== "In Progress") continue;
+  const id = m[1];
+  const title = m[2].trim();
+  const body = c.body || "";
   const pb = planrBlock(body);
   const status = STATUS_MAP[boardStatus] || (c.state === "CLOSED" ? "completed" : "on hold");
   // Native Feature date fields drive the timeline. Fall back to the planr block's startDate.
@@ -130,7 +133,7 @@ activities.sort((a,b) => a.id.localeCompare(b.id, undefined, { numeric:true }));
 
 // ---- build-time validation ----
 if (!activities.length) {
-  console.error("ERROR: no roadmap tasks parsed (0 issues matched 'TX.X — …'). Aborting so we don't publish empty data.");
+  console.error("ERROR: no project issues matched all tracker rules. Aborting so we don't publish empty data.");
   process.exit(1);
 }
 const missingDates = activities.filter(a =>

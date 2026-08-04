@@ -30,6 +30,9 @@ Notes:
 - **Start date, Target date and categorical Effort** are issue fields. **Status** comes
   from the project-board column. They are not stored in the body. Set the issue dates
   to place completed, in-progress and scheduled work on the timeline.
+- A tracked issue must be on the project board, use a `TX.X — Title` task title,
+  not set `include: false`, be in the **In Progress** board column, and carry a
+  **Tier 1**, **Tier 2** or **Tier 3** label.
 - `days` and `allocation` calculate duration when Target date is absent. The tracker
   warns when `days` does not match the issue's categorical Effort; correct the source
   value in GitHub rather than in the tracker.
