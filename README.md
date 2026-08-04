@@ -1,9 +1,9 @@
 # PLANR Roadmap (public, encrypted)
 
 A password-protected, auto-updating view of the PLANR **Jul–Dec 2026** workplan.
-Confirmed completed, in-progress and scheduled work uses issue dates. Undated
+Confirmed completed, in-progress and To do work uses issue dates. Undated
 Blocked tasks are shown one at a time as sequential projections after confirmed
-work, ordered by tier and task ID. Confirmed scheduled and in-progress tasks may
+work, ordered by tier and task ID. Confirmed To do and in-progress tasks may
 overlap.
 
 ## How it works
@@ -31,8 +31,8 @@ includes any issue in the **In Progress** column carrying a **Tier 1**, **Tier 2
 **Tier 3** label. For this additional group, the GitHub issue number is shown when
 the title has no task code. Issue content follows
 [`ISSUE_BODY_TEMPLATE.md`](ISSUE_BODY_TEMPLATE.md). Start date, Target date and
-categorical Effort come from issue fields. Days, allocation and dependencies live
-in the ` ```planr ` block in the issue body. Changes appear after the next sync (daily, or
+categorical Effort come from issue fields. Days and dependencies live in the
+` ```planr ` block in the issue body. Changes appear after the next sync (daily, or
 trigger **Actions → Sync roadmap & publish → Run workflow**).
 
 ## Secrets (repo settings → Secrets and variables → Actions)

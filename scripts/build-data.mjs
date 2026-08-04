@@ -125,7 +125,6 @@ for (const it of items) {
     externalDependencies: section(body, "External dependencies").replace(/^none$/i, ""),
     startDate,
     endDate,
-    allocation: pb.allocation ?? 100,
     status,
     _issue: c.number,
   });
