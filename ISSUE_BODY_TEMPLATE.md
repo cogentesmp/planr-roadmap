@@ -27,9 +27,14 @@ include: true
 ```
 
 Notes:
-- **status, effort, priority, Start date, Target date** are NOT in the body — they come
-  from the board (Status column, Effort/Priority fields, and the Feature's Start date /
-  Target date fields). Set the dates on the issue to place it on the timeline.
-- Only **completed** and **scheduled** tasks appear on the timeline (by their dates).
+- **Start date, Target date and categorical Effort** are issue fields. **Status** comes
+  from the project-board column. They are not stored in the body. Set the issue dates
+  to place completed, in-progress and scheduled work on the timeline.
+- `days` and `allocation` calculate duration when Target date is absent. The tracker
+  warns when `days` does not match the issue's categorical Effort; correct the source
+  value in GitHub rather than in the tracker.
+- **Completed**, **in-progress** and **scheduled** tasks use their issue dates.
+  Undated **Blocked** tasks appear one at a time as sequential dashed projections
+  after confirmed work. Confirmed scheduled and in-progress tasks may overlap.
 - **tier** comes from the `Tier N` label.
 - `dependsOn` uses **board** task IDs (e.g. `T1.3a`), not the app's old numbering.

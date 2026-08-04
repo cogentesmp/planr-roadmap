@@ -49,6 +49,7 @@ const Q = `query($id:ID!,$cursor:String){ node(id:$id){ ... on ProjectV2 {
         labels(first:20){ nodes{ name } }
         issueFieldValues(first:20){ nodes{
           ... on IssueFieldDateValue { value field{ ... on IssueFieldDate { name } } }
+          ... on IssueFieldSingleSelectValue { value field{ ... on IssueFieldSingleSelect { name } } }
         } }
       } }
     } } } } }`;
@@ -98,16 +99,18 @@ for (const it of items) {
   const pb = planrBlock(body);
   const status = STATUS_MAP[boardStatus] || (c.state === "CLOSED" ? "completed" : "on hold");
   // Native Feature date fields drive the timeline. Fall back to the planr block's startDate.
-  const dates = {};
+  const issueFields = {};
   for (const fv of (c.issueFieldValues?.nodes || [])) {
-    if (fv && fv.field && fv.field.name && fv.value) dates[fv.field.name] = fv.value.slice(0, 10);
+    if (fv && fv.field && fv.field.name && fv.value) issueFields[fv.field.name] = fv.value;
   }
-  const startDate = dates["Start date"] || null;   // native Start date is the single source of truth
-  const endDate = dates["Target date"] || null;
+  const startDate = issueFields["Start date"]?.slice(0, 10) || null;
+  const endDate = issueFields["Target date"]?.slice(0, 10) || null;
+  const effort = issueFields["Effort"] || null;
   activities.push({
     id,
     tier: tierLabel ? Number(tierLabel.replace(/\D/g, "")) : null,
     days: pb.days ?? null,
+    effort,
     title,
     description: section(body, "Description"),
     completionCriteria: section(body, "Completion criteria"),
@@ -119,7 +122,6 @@ for (const it of items) {
     startDate,
     endDate,
     allocation: pb.allocation ?? 100,
-    ready: boardStatus === "Todo" || boardStatus === "In Progress",
     status,
     _issue: c.number,
   });
@@ -131,13 +133,18 @@ if (!activities.length) {
   console.error("ERROR: no roadmap tasks parsed (0 issues matched 'TX.X — …'). Aborting so we don't publish empty data.");
   process.exit(1);
 }
-const missingDates = activities.filter(a => (a.status === "scheduled" || a.status === "completed") && !a.startDate);
+const missingDates = activities.filter(a =>
+  (a.status === "scheduled" || a.status === "in progress" || a.status === "completed") && !a.startDate);
 if (missingDates.length) {
   console.warn(`⚠ ${missingDates.length} placed task(s) missing a Start date — they won't appear on the timeline: ${missingDates.map(a => a.id).join(", ")}`);
 }
 const badDeps = activities.filter(a => (a.dependsOn || []).some(d => !activities.find(x => x.id === d)));
 if (badDeps.length) {
   console.warn(`⚠ task(s) with dependsOn pointing at unknown IDs: ${badDeps.map(a => `${a.id}→[${a.dependsOn.join(",")}]`).join("; ")}`);
+}
+const missingEffort = activities.filter(a => !a.effort);
+if (missingEffort.length) {
+  console.warn(`⚠ ${missingEffort.length} task(s) missing the Effort issue field: ${missingEffort.map(a => a.id).join(", ")}`);
 }
 
 const json = { generatedAt: new Date().toISOString(), activities };
