@@ -10,7 +10,13 @@ if (!TOKEN) { console.error("Missing GH_TOKEN/GITHUB_TOKEN"); process.exit(1); }
 const PROJECT_ID = "PVT_kwDOBTIPpc4AzoBZ";        // cogentesmp PLANR project
 const TASK_RE = /^(T\d+\.\d+[a-z]?)\s*[—-]\s*(.+)$/; // "T1.1a — Title"
 // board column  ->  app status label
-const STATUS_MAP = { "Blocked":"on hold", "Todo":"scheduled", "In Progress":"in progress", "Done":"completed" };
+const STATUS_MAP = {
+  "Blocked": "on hold",
+  "Todo": "scheduled",
+  "In Progress": "in progress",
+  "Ready for Review": "pending review",
+  "Done": "completed",
+};
 
 async function gql(query, variables) {
   const r = await fetch("https://api.github.com/graphql", {
