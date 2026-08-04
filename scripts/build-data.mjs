@@ -93,11 +93,12 @@ for (const it of items) {
   if (!c || !c.title) continue;
   const m = c.title.match(TASK_RE);
   const tierLabel = (c.labels.nodes.find(l => /^Tier\s+[123]$/i.test(l.name)) || {}).name;
+  const maintenance = c.labels.nodes.some(l => /^Maintenance$/i.test(l.name));
   const boardStatus = it.fieldValueByName?.name || null;
   const body = c.body || "";
   const pb = planrBlock(body);
   const matchesOriginalRules = Boolean(m) && pb.include !== false;
-  const matchesAdditionalRule = Boolean(tierLabel) && boardStatus === "In Progress";
+  const matchesAdditionalRule = maintenance && boardStatus === "In Progress";
   if (!matchesOriginalRules && !matchesAdditionalRule) continue;
   const id = m ? m[1] : `#${c.number}`;
   const title = m ? m[2].trim() : c.title.trim();
@@ -113,6 +114,7 @@ for (const it of items) {
   activities.push({
     id,
     tier: tierLabel ? Number(tierLabel.replace(/\D/g, "")) : null,
+    maintenance,
     days: pb.days ?? null,
     effort,
     title,
@@ -120,7 +122,7 @@ for (const it of items) {
     completionCriteria: section(body, "Completion criteria"),
     githubIssue: c.url,
     risk: section(body, "Risk"),
-    include: pb.include ?? true,
+    include: matchesAdditionalRule ? true : (pb.include ?? true),
     dependsOn: pb.dependsOn ?? [],
     externalDependencies: section(body, "External dependencies").replace(/^none$/i, ""),
     startDate,
@@ -139,7 +141,7 @@ if (!activities.length) {
 const missingDates = activities.filter(a =>
   (a.status === "scheduled" || a.status === "in progress" || a.status === "pending review" || a.status === "completed") && !a.startDate);
 if (missingDates.length) {
-  console.warn(`⚠ ${missingDates.length} placed task(s) missing a Start date — they won't appear on the timeline: ${missingDates.map(a => a.id).join(", ")}`);
+  console.warn(`⚠ ${missingDates.length} task(s) missing a Start date — To do tasks will be projected; other tracked statuses remain unplaced: ${missingDates.map(a => a.id).join(", ")}`);
 }
 const badDeps = activities.filter(a => (a.dependsOn || []).some(d => !activities.find(x => x.id === d)));
 if (badDeps.length) {

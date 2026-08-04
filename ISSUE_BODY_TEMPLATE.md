@@ -31,10 +31,11 @@ Notes:
   to place completed, in-progress, To do and pending-review work on the timeline.
 - The tracker retains project-board issues using a `TX.X — Title` task title unless
   they set `include: false`. As an additional inclusion rule, any issue in the
-  **In Progress** column with a **Tier 1**, **Tier 2** or **Tier 3** label is included.
+  **In Progress** column with a **Maintenance** label is included. Maintenance appears
+  below Tier 3 and does not affect undated schedule projections.
 - `days` calculates duration when Target date is absent.
 - **Completed**, **in-progress**, **To do** and **pending-review** tasks use their issue dates.
-  Undated **Blocked** tasks appear one at a time as sequential dashed projections
-  after confirmed work. Confirmed To do and in-progress tasks may overlap.
+  Undated **To do** and **Blocked** tasks appear one at a time as sequential dashed
+  projections after dated Tier 1–3 work. Confirmed To do and in-progress tasks may overlap.
 - **tier** comes from the `Tier N` label.
 - `dependsOn` uses **board** task IDs (e.g. `T1.3a`), not the app's old numbering.
