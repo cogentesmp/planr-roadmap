@@ -28,12 +28,12 @@ include: true
 Notes:
 - **Start date, Target date and categorical Effort** are issue fields. **Status** comes
   from the project-board column. They are not stored in the body. Set the issue dates
-  to place completed, in-progress and To do work on the timeline.
+  to place completed, in-progress, To do and pending-review work on the timeline.
 - The tracker retains project-board issues using a `TX.X — Title` task title unless
   they set `include: false`. As an additional inclusion rule, any issue in the
   **In Progress** column with a **Tier 1**, **Tier 2** or **Tier 3** label is included.
 - `days` calculates duration when Target date is absent.
-- **Completed**, **in-progress** and **To do** tasks use their issue dates.
+- **Completed**, **in-progress**, **To do** and **pending-review** tasks use their issue dates.
   Undated **Blocked** tasks appear one at a time as sequential dashed projections
   after confirmed work. Confirmed To do and in-progress tasks may overlap.
 - **tier** comes from the `Tier N` label.

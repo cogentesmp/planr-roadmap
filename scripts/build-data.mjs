@@ -137,7 +137,7 @@ if (!activities.length) {
   process.exit(1);
 }
 const missingDates = activities.filter(a =>
-  (a.status === "scheduled" || a.status === "in progress" || a.status === "completed") && !a.startDate);
+  (a.status === "scheduled" || a.status === "in progress" || a.status === "pending review" || a.status === "completed") && !a.startDate);
 if (missingDates.length) {
   console.warn(`⚠ ${missingDates.length} placed task(s) missing a Start date — they won't appear on the timeline: ${missingDates.map(a => a.id).join(", ")}`);
 }

@@ -1,7 +1,7 @@
 # PLANR Roadmap (public, encrypted)
 
 A password-protected, auto-updating view of the PLANR **Jul–Dec 2026** workplan.
-Confirmed completed, in-progress and To do work uses issue dates. Undated
+Confirmed completed, in-progress, To do and pending-review work uses issue dates. Undated
 Blocked tasks are shown one at a time as sequential projections after confirmed
 work, ordered by tier and task ID. Confirmed To do and in-progress tasks may
 overlap.

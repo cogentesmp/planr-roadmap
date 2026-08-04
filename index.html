@@ -290,7 +290,7 @@
   <div class="planning-warning" id="planningWarning" role="status"></div>
 
   <div class="foot" id="sourceNote">
-    The tracker starts on <b>Monday 6 July 2026</b>. Completed, in-progress and To do tasks are drawn from their issue dates and may overlap. Target date takes precedence; when it is absent, the end date is calculated from days in the issue body. Effort is displayed from the categorical Effort issue field. Undated Blocked tasks are projected one at a time after confirmed work in Tier 1, Tier 2 and Tier 3 order. Status follows the board columns — Done → completed, Todo → To do, Blocked → on hold, In Progress → in progress, Ready for Review → pending review. Data is synced from the board and loaded when the page opens.
+    The tracker starts on <b>Monday 6 July 2026</b>. Completed, in-progress, To do and pending-review tasks are drawn from their issue dates and may overlap. Target date takes precedence; when it is absent, the end date is calculated from days in the issue body. Effort is displayed from the categorical Effort issue field. Undated Blocked tasks are projected one at a time after confirmed work in Tier 1, Tier 2 and Tier 3 order. Status follows the board columns — Done → completed, Todo → To do, Blocked → on hold, In Progress → in progress, Ready for Review → pending review. Data is synced from the board and loaded when the page opens.
   </div>
 </div>
 
@@ -400,22 +400,22 @@
   function syncEndDate(a){ if(a._target){ a.endDate=a._target; return; } var s=parseDate(a.startDate); a.endDate=s?isoDate(addWorkingDays(s,a.days)):null; }
   function taskEndWeek(a){ return a._ee!=null?a._ee:(a._es!=null?a._es+widthWk(a):null); }
   // Timeline placement is now driven ENTIRELY by the issue's Start/Target dates.
-  // COMPLETED, IN-PROGRESS and SCHEDULED tasks are placed from issue dates.
+  // COMPLETED, IN-PROGRESS, SCHEDULED and PENDING-REVIEW tasks are placed from issue dates.
   // Undated on-hold tasks are projected one at a time after confirmed work by tier and task ID.
   function computeEff(){
     var cursor=Math.max(0,dateWeek(TODAY));
     state.acts.forEach(function(a){
       a._es=null; a._ee=null; a._blocked=false; a._projected=false; a._conflict=false; a._overdue=false; a._nodate=false;
       if(a.on===false) return;
-      var placed=a.status==="completed"||a.status==="scheduled"||a.status==="in progress";
-      if(!placed) return;                                            // on hold / pending review: no bar
+      var placed=a.status==="completed"||a.status==="scheduled"||a.status==="in progress"||a.status==="pending review";
+      if(!placed) return;                                            // on hold: projected separately
       syncEndDate(a);
       var s=parseDate(a.startDate), e=parseDate(a.endDate);
       if(!s){ a._nodate=true; return; }                             // active status but missing Start date
       a._es=dateWeek(s);
       a._ee=dateWeek(e||addWorkingDays(s,a.days))+1/7;
       cursor=Math.max(cursor,a._ee);
-      if((a.status==="scheduled"||a.status==="in progress") && e && e<TODAY) a._overdue=true;
+      if((a.status==="scheduled"||a.status==="in progress"||a.status==="pending review") && e && e<TODAY) a._overdue=true;
     });
     state.acts.filter(function(a){
       return a.on!==false&&a.status==="on hold"&&!a.startDate;
@@ -604,9 +604,9 @@
     var win=document.getElementById("dWindow");
     if(a._projected){
       win.textContent="Projected: "+taskStartLabel(a)+" → "+taskEndLabel(a)+" · blocked/not ready; no confirmed issue dates.";
-    }else if(a.status==="scheduled"||a.status==="in progress"||a.status==="completed"){
+    }else if(a.status==="scheduled"||a.status==="in progress"||a.status==="pending review"||a.status==="completed"){
       win.textContent=(a._es!=null)?(taskStartLabel(a)+" → "+taskEndLabel(a)):("Marked "+statusLabel(a.status)+" but no Start date is set on the issue.");
-    }else{ win.textContent="No confirmed timeline bar — this task is not completed, in progress or To do."; }
+    }else{ win.textContent="No confirmed timeline bar — this task is on hold."; }
     var link=document.getElementById("dGithubIssueLink"), url=String(a.githubIssue||"").trim();
     var valid=/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/\d+/.test(url);
     var mm=url.match(/\/issues\/(\d+)/);
@@ -625,7 +625,7 @@
       el.title="Latest published data, generated "+when.toLocaleString(); }
   }
   function dateValidation(a,status){
-    var s=parseDate(a.startDate), e=parseDate(a.endDate), tracked=status==="completed"||status==="in progress"||status==="scheduled";
+    var s=parseDate(a.startDate), e=parseDate(a.endDate), tracked=status==="completed"||status==="in progress"||status==="scheduled"||status==="pending review";
     if(tracked&&!s)return "No Start date is set for this "+statusLabel(status)+" task.";
     if(status==="on hold"&&s)return "This on-hold task has a Start date.";
     if(s&&!e)return "No Target or calculated end date is available.";
