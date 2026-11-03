@@ -25,6 +25,11 @@ cogentesmp/agsteward  PLANR project board   ← single source of truth
 as ciphertext (`planr-activities.enc`), unlocked client-side with the shared password.
 
 ## Editing the roadmap
+All closed issues are shown as completed, including those closed as not planned,
+even if their board column has not been updated. Existing task dates and details
+are retained.
+Open issues follow their board column, including Done → completed.
+
 Edit the **GitHub issues** on the board — not this repo. The tracker retains board
 issues using a `TX.X — Title` task title unless they set `include: false`. It also
 includes any issue in the **In Progress** column carrying a **Maintenance** label.

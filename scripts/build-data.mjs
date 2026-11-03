@@ -102,7 +102,8 @@ for (const it of items) {
   if (!matchesOriginalRules && !matchesAdditionalRule) continue;
   const id = m ? m[1] : `#${c.number}`;
   const title = m ? m[2].trim() : c.title.trim();
-  const status = STATUS_MAP[boardStatus] || (c.state === "CLOSED" ? "completed" : "on hold");
+  // Closed issues are completed regardless of closure reason or a stale board column.
+  const status = c.state === "CLOSED" ? "completed" : STATUS_MAP[boardStatus] || "on hold";
   // Native Feature date fields drive the timeline. Fall back to the planr block's startDate.
   const issueFields = {};
   for (const fv of (c.issueFieldValues?.nodes || [])) {
