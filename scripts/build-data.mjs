@@ -112,6 +112,10 @@ for (const it of items) {
   const startDate = issueFields["Start date"]?.slice(0, 10) || null;
   const endDate = issueFields["Target date"]?.slice(0, 10) || null;
   const effort = issueFields["Effort"] || null;
+  const dependsOn = pb.dependsOn ?? [];
+  if (!Array.isArray(dependsOn) || dependsOn.some(d => typeof d !== "string" || !/^T\d+\.\d+[a-z]?$/.test(d))) {
+    throw new Error(`Invalid dependsOn for ${id}: use a list of task IDs, for example [T1.1a], or [].`);
+  }
   activities.push({
     id,
     tier: tierLabel ? Number(tierLabel.replace(/\D/g, "")) : null,
@@ -124,7 +128,7 @@ for (const it of items) {
     githubIssue: c.url,
     risk: section(body, "Risk"),
     include: matchesAdditionalRule ? true : (pb.include ?? true),
-    dependsOn: pb.dependsOn ?? [],
+    dependsOn,
     externalDependencies: section(body, "External dependencies").replace(/^none$/i, ""),
     startDate,
     endDate,
@@ -142,21 +146,20 @@ if (!activities.length) {
 const missingDates = activities.filter(a =>
   (a.status === "scheduled" || a.status === "in progress" || a.status === "pending review" || a.status === "completed") && !a.startDate);
 if (missingDates.length) {
-  console.warn(`⚠ ${missingDates.length} task(s) missing a Start date — To do tasks will be projected; other tracked statuses remain unplaced: ${missingDates.map(a => a.id).join(", ")}`);
+  console.warn(`⚠ ${missingDates.length} task(s) missing a Start date — To do tasks will be projected; other tracked statuses remain unplaced`);
 }
 const badDeps = activities.filter(a => (a.dependsOn || []).some(d => !activities.find(x => x.id === d)));
 if (badDeps.length) {
-  console.warn(`⚠ task(s) with dependsOn pointing at unknown IDs: ${badDeps.map(a => `${a.id}→[${a.dependsOn.join(",")}]`).join("; ")}`);
+  console.warn(`⚠ task(s) with dependsOn pointing at unknown IDs: ${badDeps.length} task(s); check issue dependency lists`);
 }
 const missingEffort = activities.filter(a => !a.effort);
 if (missingEffort.length) {
-  console.warn(`⚠ ${missingEffort.length} task(s) missing the Effort issue field: ${missingEffort.map(a => a.id).join(", ")}`);
+  console.warn(`⚠ ${missingEffort.length} task(s) missing the Effort issue field`);
 }
 
 const json = { generatedAt: new Date().toISOString(), activities };
 writeFileSync(new URL("../planr-activities.json", import.meta.url), JSON.stringify(json, null, 2));
 console.log(`Wrote planr-activities.json — ${activities.length} tasks`);
-for (const a of activities) console.log(`  ${a.id.padEnd(6)} #${a._issue}  ${a.status.padEnd(12)} days=${a.days ?? "?"}  ${a.title.slice(0,40)}`);
 
 // ---- optional encryption (AES-GCM, PBKDF2) matching the in-page decryptor ----
 if (process.env.PLANR_PASSPHRASE) {

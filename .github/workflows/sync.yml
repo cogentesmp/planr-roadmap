@@ -6,6 +6,7 @@ on:
   workflow_dispatch: {}       # manual "run now" button
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -21,10 +22,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
+
+      - name: Run regression tests
+        run: node --test scripts/tests/*.test.mjs
 
       - name: Build + encrypt roadmap data
         env:
@@ -39,9 +43,15 @@ jobs:
           cp planr-activities.enc _site/planr-activities.enc
           # NB: planr-activities.json (plaintext) is deliberately NOT copied.
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
+      # Upload completion can precede artifact visibility in GitHub's APIs.
+      - name: Wait for Pages artifact visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-pages-artifact.sh
+
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
