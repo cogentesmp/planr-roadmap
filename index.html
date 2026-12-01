@@ -715,10 +715,11 @@
     });
   }
   async function loadPublished(){
+    var gate=buildGate(), err="", data=null;
+    gate.querySelector("#planrGateErr").textContent="Loading roadmap data…";
     var res=await fetch("planr-activities.enc",{cache:"no-store"});
     if(!res.ok) throw new Error("no-data");
     var pkg=await res.json();
-    var gate=buildGate(), err="", data=null;
     // Unlock. Only a failed decryption re-prompts for the password.
     for(;;){
       var pass = await askPassword(gate, err);
